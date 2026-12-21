@@ -15,12 +15,16 @@ echo
 [[ -n "$TOKEN" ]] || { echo "empty token" >&2; exit 1; }
 SECRET="$(openssl rand -hex 32)"
 
-# The value goes to the AWS CLI on stdin, not as a command-line argument.
+# Values go to the AWS CLI through a private temporary file, never as a
+# command-line argument, so they do not show in the process list.
+umask 077
+TMP="$(mktemp -d)"
+trap 'rm -rf "$TMP"' EXIT
+
 put() {
-  PARAM_NAME="$1" PARAM_VALUE="$2" python3 -c 'import json, os
-print(json.dumps({"Name": os.environ["PARAM_NAME"], "Value": os.environ["PARAM_VALUE"],
-                  "Type": "SecureString", "Overwrite": True}))' \
-    | aws ssm put-parameter --cli-input-json file:///dev/stdin >/dev/null
+  printf '%s' "$2" > "$TMP/value"
+  aws ssm put-parameter --name "$1" --type SecureString --overwrite --value "file://$TMP/value" >/dev/null
+  rm -f "$TMP/value"
 }
 put "/$NAME/bot-token" "$TOKEN"
 put "/$NAME/webhook-secret" "$SECRET"
