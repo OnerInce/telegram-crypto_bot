@@ -1,6 +1,5 @@
 <p align="center">
-  <a href="" rel="noopener">
- <img width=200px height=200px src="https://i.imgur.com/FxL5qM0.jpg" alt="Bot logo"></a>
+  <img width=200px height=200px src="https://i.imgur.com/FxL5qM0.jpg" alt="Bot logo">
 </p>
 
 <h3 align="center">Turkish Crypto Exchange Bot</h3>
@@ -9,14 +8,14 @@
 
 ![Status](https://img.shields.io/badge/status-active-success.svg)
 [![License](https://img.shields.io/badge/license-MIT-blue.svg)](/LICENSE)
-![example workflow](https://github.com/OnerInce/telegram-crypto_bot/actions/workflows/DevDeploy.yml/badge.svg)
+[![Deploy](https://github.com/OnerInce/telegram-crypto_bot/actions/workflows/deploy.yml/badge.svg)](https://github.com/OnerInce/telegram-crypto_bot/actions/workflows/deploy.yml)
 
 </div>
 
 ---
 
 The goal of this Telegram bot is to give the user current price of the cryptocurrencies from Turkish exchanges.
-Bot currently supports 2 biggest Turkish exchanges : _Paribu and BTCTurk._  
+Bot currently supports 2 biggest Turkish exchanges: _Paribu and BTCTurk._  
 **Prices are given as Turkish Lira (TRY), Tether (USDT) and BTC pairs (BTC)**
 
 **Medium article:** https://onerince.medium.com/aws-lambda-for-telegram-bots-d02517e1e2f2
@@ -27,8 +26,7 @@ Bot currently supports 2 biggest Turkish exchanges : _Paribu and BTCTurk._
 - [What's New](#new)
 - [How it works](#working)
 - [Usage](#usage)
-- [Test](#test)
-- [Future Goals](#goals)
+- [Development](#development)
 - [Acknowledgments](#acknowledgement)
 
 ## 🎥 Demo / Working <a name = "demo"></a>
@@ -58,8 +56,8 @@ Bot currently supports 2 biggest Turkish exchanges : _Paribu and BTCTurk._
 
 ## 💭 How it works <a name = "working"></a>
 
-Telegram has a webhook functionality for bots, so every time a message sent to a bot it is possible to process that
-request information to an external API service. The bot runs on AWS Lambda behind a Function URL.
+Telegram sends every message for the bot to a webhook. The webhook is an AWS Lambda Function URL: the function checks
+the webhook secret, gets the prices from the exchanges and replies through the Telegram Bot API.
 
 <img width=800px height=480px align="center" src="diagram.png">
 
@@ -78,7 +76,9 @@ Requirements: Python 3.15, Terraform 1.10 or later, AWS credentials, a bot token
 3. Push to `master`. GitHub Actions builds the package and applies `infra/app`.
 4. `./scripts/set-webhook.sh <name>`: points the bot's webhook at the function.
 
-## :video_game: Test <a name = "test"></a>
+## :video_game: Development <a name = "development"></a>
+
+Needs Python 3.15.
 
 ```
 make install   # dev dependencies, pinned with hashes
@@ -89,12 +89,6 @@ make build     # Lambda package in infra/app/build/package
 
 For a local run, set `BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` in the environment.
 See [.env.dist](.env.dist).
-
-## :dart: Future Goals <a name = "goals"></a>
-
-- Output in a more organized way. (like a table)
-- Implement an algorithm which detects arbitrage opportunities and notifies user.
-- Allow user to set a notification alarm for a specific coin.
 
 ## 🎉 Acknowledgements <a name = "acknowledgement"></a>
 
