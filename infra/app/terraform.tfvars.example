@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars for a local plan. Never commit terraform.tfvars.
+aws_region        = "your-aws-region"
+name              = "crypto-price-bot"
+function_role_arn = "arn:aws:iam::<account-id>:role/<name>-function"

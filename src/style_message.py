@@ -1,24 +1,27 @@
+from html import escape
+
 from translate import translate
 
 
 def style_message(lang_code, coin_sym, coin_name, fetch_time, all_prices, user):
     # Create final styled message
 
+    # Every value is escaped: the user's name and the coin data come from outside.
     def make_bold(text):
-        return "<b>" + str(text) + "</b>"
+        return "<b>" + escape(str(text)) + "</b>"
 
     def make_italic(text):
-        return "<i>" + str(text) + "</i>"
+        return "<i>" + escape(str(text)) + "</i>"
 
     def make_pre(text):
-        return "<code>" + str(text) + "</code>"
+        return "<code>" + escape(str(text)) + "</code>"
 
     day = fetch_time.strftime("%m/%d/%Y")
     time = fetch_time.strftime("%H:%M:%S")
 
     message = f'{day}, {make_bold(time + " GMT")}' + "\n"
     message += translate("Hello " + make_italic(user), lang_code) + "\n"
-    message += f'{coin_sym} ({coin_name}){translate(" Price: ", lang_code)}' + "\n"
+    message += f'{escape(str(coin_sym))} ({escape(str(coin_name))}){translate(" Price: ", lang_code)}' + "\n"
 
     # iterate through exchange data and create response message
 
