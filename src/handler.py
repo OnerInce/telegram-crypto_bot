@@ -1,77 +1,62 @@
+import hmac
 import json
 import logging
-import os
 
+from config import webhook_secret
 from utils import create_message, send_message
 
 logger = logging.getLogger(__name__)
 
+SECRET_HEADER = "x-telegram-bot-api-secret-token"
+
 
 def validate_webhook_secret(event):
     """
-    Validate the webhook secret token from Telegram
-    Returns True if valid, False otherwise
+    Return True only if the request carries the configured webhook secret.
+    Without a configured secret, every request is rejected.
     """
-    expected_secret = os.environ.get('TELEGRAM_WEBHOOK_SECRET')
+    expected = webhook_secret()
+    if not expected:
+        logger.error("No webhook secret configured, rejecting the request")
+        return False
 
-    if not expected_secret:
-        # If no secret is configured, skip validation
-        logger.debug("No webhook secret configured, skipping validation")
-        return True
+    headers = {k.lower(): v for k, v in (event.get("headers") or {}).items()}
+    received = headers.get(SECRET_HEADER) or ""
 
-    # Get the secret token from headers
-    headers = event.get('headers', {})
-    received_secret = headers.get('x-telegram-bot-api-secret-token')
-
-    is_valid = received_secret == expected_secret
-    if not is_valid:
-        logger.warning("Invalid webhook secret token received")
-    else:
-        logger.debug("Webhook secret validation successful")
-
-    return is_valid
+    return hmac.compare_digest(received.encode(), expected.encode())
 
 
 def lambda_handler(event, context):
+    if not validate_webhook_secret(event):
+        logger.warning("Rejected a request with a missing or wrong webhook secret")
+        return {"statusCode": 401, "body": json.dumps({"error": "Unauthorized"})}
+
     try:
-        logger.info("Processing webhook request")
+        update = json.loads(event.get("body") or "{}")
+        message = update.get("message") or {}
+        chat_id = (message.get("chat") or {}).get("id")
+        user_text = message.get("text")
 
-        # Validate webhook secret token
-        if not validate_webhook_secret(event):
-            logger.warning("Webhook validation failed, returning 401")
-            return {'statusCode': 401, 'body': json.dumps({'error': 'Invalid webhook secret token'})}
+        # Other update types (edited messages, stickers, joins) need no answer.
+        # Telegram retries non-2xx answers, so acknowledge them.
+        if chat_id is None or not isinstance(user_text, str):
+            return {"statusCode": 200}
 
-        message = json.loads(event['body'])
-        chat_id = message['message']['chat']['id']
-        user_text = message['message']['text']
+        if user_text == "/start":
+            send_message("Hi! Welcome to Bot. You can use /help", chat_id)
+            return {"statusCode": 200}
 
-        logger.info(
-            f"Processing message from chat_id: {chat_id}, command: {user_text}")
+        if user_text == "/help":
+            send_message("Simply just type a coin name e.g. btc, eth, dot. Bot is case-insensitive", chat_id)
+            return {"statusCode": 200}
 
-        if user_text == '/start':
-            send_message('Hi! Welcome to Bot. You can use /help', chat_id)
-            logger.info(f"Sent /start response to chat_id: {chat_id}")
-            return {'statusCode': 200}
+        name = message.get("from", {}).get("first_name") or ""
+        language = message.get("from", {}).get("language_code") or "en"
 
-        elif user_text == '/help':
-            send_message(
-                'Simply just type a coin name e.g. btc, eth, dot. Bot is case-insensitive',
-                chat_id,
-            )
-            logger.info(f"Sent /help response to chat_id: {chat_id}")
-            return {'statusCode': 200}
+        send_message(create_message(user_text, language, name), chat_id)
+        logger.info("Answered a price request")
+        return {"statusCode": 200}
 
-        name = message['message']['chat']['first_name']
-        message_lang = message['message']['from']['language_code']
-
-        logger.info(
-            f"Processing crypto query for coin: {user_text}, user: {name}")
-        reply = create_message(user_text, message_lang, name)
-        send_message(reply, chat_id)
-        logger.info(f"Successfully sent crypto data to chat_id: {chat_id}")
-
-        return {'statusCode': 200, 'body': reply}
-
-    except Exception as e:
-        logger.error(f"Error processing webhook: {str(e)}", exc_info=True)
-        return {'statusCode': 500, 'body': json.dumps({'error': 'Internal server error'})}
+    except Exception:
+        logger.exception("Error while processing the update")
+        return {"statusCode": 500, "body": json.dumps({"error": "Internal server error"})}

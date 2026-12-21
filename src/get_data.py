@@ -2,7 +2,7 @@ import logging
 
 import requests
 
-import utils
+from http_client import get_json_response
 
 logger = logging.getLogger(__name__)
 
@@ -15,7 +15,7 @@ def get_coin_name_btcturk(coin_symbol):
     btcturk_url = 'https://api.btcturk.com/api/v2/server/exchangeinfo'
 
     try:
-        info = utils.get_json_response(btcturk_url)
+        info = get_json_response(btcturk_url)
     except requests.exceptions.RequestException as e:
         logger.warning(f"Failed to get coin name from BTCTurk for {coin_symbol}: {str(e)}")
         return ''
@@ -37,7 +37,7 @@ def get_coin_name_paribu(coin_symbol):
     paribu_url = 'https://web.paribu.com/initials/config'
 
     try:
-        info = utils.get_json_response(paribu_url)
+        info = get_json_response(paribu_url)
     except requests.exceptions.RequestException as e:
         logger.warning(f"Failed to get coin name from Paribu for {coin_symbol}: {str(e)}")
         return None
@@ -52,7 +52,7 @@ def get_coin_name_paribu(coin_symbol):
 
 def get_coin_price(api_url, target_coin, is_coin_name_wanted):
     # Get exchange data from APIs
-    info = utils.get_json_response(api_url)
+    info = get_json_response(api_url)
 
     if "paribu" in api_url:
         data = info["payload"]

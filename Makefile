@@ -1,16 +1,25 @@
+# Local development uses Python 3.15, the Lambda runtime.
+PY ?= python3.15
+
+install:
+	$(PY) -m pip install --require-hashes -r requirements-dev.txt
+
 format:
-	python -m black -S --line-length 120 .
+	isort src tests
+	black -S --line-length 120 src tests
 
-isort:
-	isort .
-
-type:
-	mypy -p src --ignore-missing-imports
-
+# Same checks as CI. They do not change files.
 lint:
-	flake8 --max-line-length 120 ./src
-
-ci: isort format type lint
+	isort --check-only --diff src tests
+	black -S --line-length 120 --check --diff src tests
+	flake8 --max-line-length 120 src tests
+	mypy -p src
 
 test:
 	PYTHONPATH=src pytest tests
+
+# Lambda package for arm64 in infra/app/build/package.
+build:
+	./scripts/build.sh
+
+ci: lint test
