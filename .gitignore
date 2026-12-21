@@ -202,3 +202,15 @@ cython_debug/
 .env.json
 .DS_Store
 .aws-sam/
+
+# Terraform: state, local settings and build output never belong in this public repo.
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+!*.tfvars.example
+*_override.tf
+*.tfplan
+crash.log
+infra/**/build/
+*.zip
