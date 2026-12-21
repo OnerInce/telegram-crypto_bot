@@ -108,6 +108,10 @@ Resources:
                   - lambda:DeleteFunctionConcurrency
                   - lambda:GetFunctionConcurrency
                 Resource: !Sub "arn:aws:lambda:${AWS::Region}:${AWS::AccountId}:function:${AppStackName}-*"
+              - Sid: SamTransform
+                Effect: Allow
+                Action: cloudformation:CreateChangeSet
+                Resource: !Sub "arn:aws:cloudformation:${AWS::Region}:aws:transform/Serverless-2016-10-31"
               - Sid: ReadCodeArtifacts
                 Effect: Allow
                 Action: s3:GetObject
