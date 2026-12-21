@@ -28,7 +28,7 @@ resource "aws_lambda_function" "bot" {
   handler          = "handler.lambda_handler"
   filename         = data.archive_file.package.output_path
   source_code_hash = data.archive_file.package.output_base64sha256
-  memory_size      = 128
+  memory_size      = 256
   timeout          = 10
 
   # One request at a time is enough for this bot, and it caps the cost of a flood.
