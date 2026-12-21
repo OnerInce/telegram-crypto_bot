@@ -130,6 +130,31 @@ Any secrets must exist in environment variables.
 
 - [Telegram Bot Token](https://core.telegram.org/bots#creating-a-new-bot)
 
+## Deploy roles <a name = "deploy-roles"></a>
+
+Two stacks:
+
+- `bootstrap.yaml` (stack `telegram-crypto-bot-bootstrap`) holds the roles that deploy
+  the bot. It is deployed by hand with admin credentials and never by CI:
+
+  ```bash
+  aws cloudformation deploy --template-file bootstrap.yaml \
+    --stack-name telegram-crypto-bot-bootstrap --capabilities CAPABILITY_NAMED_IAM
+  ```
+
+- `template.yaml` (stack `telegram-crypto-bot`) holds the bot. GitHub Actions deploys
+  it on every push to `master`.
+
+The GitHub role (`gha-deploy-telegram-crypto-bot`) has no IAM, Lambda or API Gateway
+rights of its own. It can only run CloudFormation on the bot's stack, and only with the
+execution role `cfn-exec-telegram-crypto-bot`. That role may create IAM roles only
+under the `telegram-crypto-bot-` prefix and only with the permissions boundary
+`telegram-crypto-bot-function-boundary`, so a changed template cannot create a role
+with more rights than the boundary allows. Neither role can change itself.
+
+Repository secrets: `AWS_ROLE_ARN` (the bootstrap stack's `GitHubDeployRoleArn`
+output) and `AWS_ACCOUNT_ID`.
+
 ## :dart: Future Goals <a name = "goals"></a>
 
 - Output in a more organized way. (like a table)
