@@ -41,6 +41,7 @@ jobs:
           sam deploy
           --no-confirm-changeset
           --no-fail-on-empty-changeset
+          --role-arn arn:aws:iam::${{ secrets.AWS_ACCOUNT_ID }}:role/cfn-exec-telegram-crypto-bot
           --parameter-overrides
           ParameterKey=TelegramBotToken,ParameterValue=${{ secrets.BOT_TOKEN }}
           ParameterKey=TelegramWebhookSecret,ParameterValue=${{ secrets.TELEGRAM_WEBHOOK_SECRET }}
