@@ -10,7 +10,7 @@ resource "github_repository" "this" {
   name         = var.github_repo
   description  = "telegram bot to retrieve real-time Turkish exchange data"
   visibility   = "public"
-  topics       = ["api", "aws", "aws-lambda", "aws-sam", "bitcoin", "cryptocurrency", "python", "telegram", "telegram-bot"]
+  topics       = ["api", "aws", "aws-lambda", "bitcoin", "cryptocurrency", "python", "telegram", "terraform", "telegram-bot"]
   has_issues   = true
   has_wiki     = true
   has_projects = true
@@ -66,7 +66,6 @@ resource "github_actions_repository_permissions" "this" {
     verified_allowed     = false
     patterns_allowed = [
       "aws-actions/configure-aws-credentials@*",
-      "aws-actions/setup-sam@*",
       "hashicorp/setup-terraform@*",
     ]
   }

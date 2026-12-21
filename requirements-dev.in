@@ -1,0 +1,10 @@
+-c src/requirements.txt
+requests
+boto3
+pytest
+black
+isort
+flake8
+mypy
+types-requests
+boto3-stubs[ssm]
