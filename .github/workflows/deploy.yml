@@ -1,0 +1,91 @@
+name: Deploy
+
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  deploy:
+    needs: checks
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      TF_IN_AUTOMATION: "1"
+      TF_INPUT: "0"
+      TF_VAR_aws_region: ${{ secrets.AWS_REGION }}
+      TF_VAR_name: ${{ secrets.TF_VAR_NAME }}
+      TF_VAR_function_role_arn: ${{ secrets.TF_VAR_FUNCTION_ROLE_ARN }}
+    steps:
+      # Actions logs are public. Mask the account ID, and print only change counts.
+      - name: Mask account ID
+        env:
+          ROLE_ARN: ${{ secrets.AWS_ROLE_ARN }}
+        run: |
+          echo "::add-mask::$(echo "$ROLE_ARN" | cut -d: -f5)"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.15"
+
+      - name: Build package
+        run: PY=python ./scripts/build.sh >/dev/null
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: "1.14.6"
+          terraform_wrapper: false
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
+          role-session-name: github-deploy
+          mask-aws-account-id: true
+
+      - name: Terraform init
+        working-directory: infra/app
+        env:
+          STATE_BUCKET: ${{ secrets.TF_STATE_BUCKET }}
+          STATE_REGION: ${{ secrets.AWS_REGION }}
+        run: |
+          terraform init -lockfile=readonly -no-color \
+            -backend-config="bucket=$STATE_BUCKET" \
+            -backend-config="key=app/terraform.tfstate" \
+            -backend-config="region=$STATE_REGION" \
+            -backend-config="use_lockfile=true" > init.log 2>&1 \
+            || { grep -E "Error" init.log; exit 1; }
+          echo "init: ok"
+
+      - name: Terraform plan
+        working-directory: infra/app
+        run: |
+          terraform plan -no-color -out=tfplan > plan.log 2>&1 \
+            || { grep -E "Error" plan.log; exit 1; }
+          terraform show -json tfplan | jq -r '
+            [.resource_changes[]?.change.actions | join("+")]
+            | group_by(.) | map("\(.[0]): \(length)") | join(", ")
+            | if . == "" then "no changes" else . end'
+
+      - name: Terraform apply
+        working-directory: infra/app
+        run: |
+          terraform apply -no-color tfplan > apply.log 2>&1 \
+            || { grep -E "Error" apply.log; exit 1; }
+          grep -E "^Apply complete" apply.log

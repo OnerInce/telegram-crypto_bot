@@ -1,51 +1,50 @@
 import datetime
 import decimal
 import logging
-import os
+import re
 from json.decoder import JSONDecodeError
 
 import requests
 
+from config import bot_token
 from get_data import get_coin_price
+from http_client import HTTP_TIMEOUT
 from settings import API_URLS
 from style_message import style_message
 from translate import translate
 
 logger = logging.getLogger(__name__)
 
+# Coin symbols are short and alphanumeric. Anything else gets the "invalid symbol" answer
+# without a call to the exchanges.
+COIN_SYMBOL = re.compile(r"^[A-Za-z0-9]{1,15}$")
 
-def get_json_response(request_url):
-    # return json response from request url
-    try:
-        logger.debug(f"Making API request to: {request_url}")
-        r = requests.get(request_url, headers={'User-Agent': 'Mozilla/5.0'})
-        r.raise_for_status()
-        res = r.json()
-        logger.debug(f"Successfully received response from: {request_url}")
-        return res
-    except requests.exceptions.RequestException as e:
-        logger.error(f"API request failed for {request_url}: {str(e)}")
-        raise
+
+class TelegramError(Exception):
+    """Sending failed. The message never contains the request URL, which holds the token."""
 
 
 def send_message(text, chat_id):
+    """Send an HTML message with the Bot API. The token is only in the URL path."""
     try:
-        bot_url = f"https://api.telegram.org/bot{os.environ['BOT_TOKEN']}/"
-        url = bot_url + "sendMessage?text={}&chat_id={}&parse_mode=html".format(text, chat_id)
-
-        logger.debug(f"Sending message to chat_id: {chat_id}")
-        response = requests.get(url)
-        response.raise_for_status()
-        logger.debug(f"Message sent successfully to chat_id: {chat_id}")
-
+        response = requests.post(
+            f"https://api.telegram.org/bot{bot_token()}/sendMessage",
+            json={"chat_id": chat_id, "text": text, "parse_mode": "HTML"},
+            timeout=HTTP_TIMEOUT,
+        )
     except requests.exceptions.RequestException as e:
-        logger.error(f"Failed to send message to chat_id {chat_id}: {str(e)}")
-        raise
+        raise TelegramError(f"sendMessage failed: {type(e).__name__}") from None
+
+    if not response.ok:
+        raise TelegramError(f"sendMessage failed: HTTP {response.status_code}")
 
 
 def create_message(coin_input, lang, user_name):
+    coin_input = coin_input.strip()
+    if not COIN_SYMBOL.match(coin_input):
+        return translate("You have entered an invalid symbol", lang)
+
     coin_symbol = coin_input.upper()
-    logger.info(f"Creating message for coin: {coin_symbol}")
 
     all_parse_results = []
     total_fetched_pair = 0

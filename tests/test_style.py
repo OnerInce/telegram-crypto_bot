@@ -15,7 +15,7 @@ def test_message_style():
     correct_msg = f"""
     {day}, <b>{time}GMT</b>
     Hello <i>Oner</i>
-    BTC (Bitcoin) Price: 
+    BTC (Bitcoin) Price:
     <code>Paribu</code>   > <b>50000</b> <i>USDT</i>      %3.1
     """
 
