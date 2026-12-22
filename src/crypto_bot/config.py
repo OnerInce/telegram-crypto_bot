@@ -7,10 +7,10 @@ For local runs, BOT_TOKEN and TELEGRAM_WEBHOOK_SECRET can be set directly instea
 """
 
 import os
-from functools import lru_cache
+from functools import cache
 
 
-@lru_cache(maxsize=None)
+@cache
 def _ssm_value(name: str) -> str:
     import boto3  # part of the Lambda runtime; imported here so tests and local runs do not need AWS
 

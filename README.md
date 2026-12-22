@@ -67,7 +67,7 @@ Bot is active on **@python_koin_bot** on Telegram.
 
 ### Deploy your own
 
-Requirements: Python 3.15, Terraform 1.10 or later, AWS credentials, a bot token from
+Requirements: [uv](https://docs.astral.sh/uv/), Terraform 1.10 or later, AWS credentials, a bot token from
 [@BotFather](https://core.telegram.org/bots#creating-a-new-bot).
 
 1. `infra/bootstrap`: state bucket, roles and repository settings. See its
@@ -78,14 +78,18 @@ Requirements: Python 3.15, Terraform 1.10 or later, AWS credentials, a bot token
 
 ## :video_game: Development <a name = "development"></a>
 
-Needs Python 3.15.
+Needs [uv](https://docs.astral.sh/uv/). It installs Python 3.15 and the dev tools (ruff, ty, pytest).
 
 ```
-make install   # dev dependencies, pinned with hashes
-make test      # unit tests
-make lint      # isort, black, flake8, mypy (no file changes)
-make build     # Lambda package in infra/app/build/package
+make install            # uv sync
+make test               # unit tests
+make test-integration   # calls the real exchange APIs
+make lint               # ruff format check, ruff check, ty (no file changes)
+make format             # ruff format and fixes
+make build              # Lambda package in infra/app/build/package
 ```
+
+The bot has no runtime dependencies. It uses only the Python standard library.
 
 For a local run, set `BOT_TOKEN` and `TELEGRAM_WEBHOOK_SECRET` in the environment.
 See [.env.dist](.env.dist).
