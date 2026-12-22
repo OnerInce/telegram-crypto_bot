@@ -61,10 +61,14 @@ resource "github_actions_repository_permissions" "this" {
   repository      = github_repository.this.name
   allowed_actions = "selected"
 
+  # Every action must be pinned to a full commit SHA, not a tag.
+  sha_pinning_required = true
+
   allowed_actions_config {
     github_owned_allowed = true
     verified_allowed     = false
     patterns_allowed = [
+      "astral-sh/setup-uv@*",
       "aws-actions/configure-aws-credentials@*",
       "hashicorp/setup-terraform@*",
     ]
