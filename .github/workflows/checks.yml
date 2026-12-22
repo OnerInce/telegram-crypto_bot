@@ -15,9 +15,12 @@ jobs:
         with:
           persist-credentials: false
       # uv version from pyproject.toml, Python version from .python-version.
+      # The checksum is the published SHA-256 of uv-x86_64-unknown-linux-gnu.tar.gz for
+      # that version. Update both together.
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
           require-checksums: true
+          checksum: 5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
       - run: uv sync --locked
       - run: make lint
       - run: make test
