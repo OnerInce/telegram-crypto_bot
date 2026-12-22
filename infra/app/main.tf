@@ -25,7 +25,7 @@ resource "aws_lambda_function" "bot" {
   role             = var.function_role_arn
   runtime          = "python3.15"
   architectures    = ["arm64"]
-  handler          = "handler.lambda_handler"
+  handler          = "crypto_bot.handler.lambda_handler"
   filename         = data.archive_file.package.output_path
   source_code_hash = data.archive_file.package.output_base64sha256
   memory_size      = 256

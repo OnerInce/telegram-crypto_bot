@@ -14,12 +14,19 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+      # uv version from pyproject.toml, Python version from .python-version.
+      # The checksum is the published SHA-256 of uv-x86_64-unknown-linux-gnu.tar.gz for
+      # that version. Update both together.
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
         with:
-          python-version: "3.15"
-      - run: python -m pip install --require-hashes -r requirements-dev.txt
+          require-checksums: true
+          checksum: 5ef099434875a9c9178db4c6d058b829f9b0619aaf9258ee38dec848acc216b9
+      - run: uv sync --locked
       - run: make lint
       - run: make test
+      # The exchanges are outside our control. A failure here is shown, but it does not block.
+      - run: make test-integration
+        continue-on-error: true
 
   terraform:
     runs-on: ubuntu-latest

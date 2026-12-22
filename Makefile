@@ -1,24 +1,25 @@
-# Local development uses Python 3.15, the Lambda runtime.
-PY ?= python3.15
+# Tools come from uv (pyproject.toml, uv.lock). Python 3.15 from .python-version.
 
 install:
-	$(PY) -m pip install --require-hashes -r requirements-dev.txt
+	uv sync --locked
 
 format:
-	isort src tests
-	black -S --line-length 120 src tests
+	uv run ruff format src tests
+	uv run ruff check --fix src tests
 
 # Same checks as CI. They do not change files.
 lint:
-	isort --check-only --diff src tests
-	black -S --line-length 120 --check --diff src tests
-	flake8 --max-line-length 120 src tests
-	mypy -p src
+	uv run ruff format --check src tests
+	uv run ruff check src tests
+	uv run ty check
 
 test:
-	PYTHONPATH=src pytest tests
+	uv run pytest
 
-# Lambda package for arm64 in infra/app/build/package.
+# Calls the real exchange APIs.
+test-integration:
+	uv run pytest -m integration
+
 build:
 	./scripts/build.sh
 
